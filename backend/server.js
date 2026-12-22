@@ -10,6 +10,9 @@ const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 
 const authRoutes = require("./routes/authRoutes");
+const ssoRoutes = require("./routes/ssoRoutes");
+const { notFound, errorHandler } = require("./middleware/errorMiddleware");
+
 
 const app = express();
 
@@ -17,9 +20,17 @@ const app = express();
 app.use(helmet());
 
 // CORS configuration
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3001",
+  "http://localhost:3002",
+  "http://localhost:3003",
+  "http://localhost:3004",
+];
+
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     credentials: true,
   })
 );
@@ -52,7 +63,8 @@ app.use(limiter);
 
 // Authentication routes
 app.use("/auth", authRoutes);
-
+// SSO routes
+app.use("/sso", ssoRoutes);
 // Health check API
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -61,9 +73,16 @@ app.get("/", (req, res) => {
   });
 });
 
+// Error handlers
+app.use(notFound);
+app.use(errorHandler);
+
 // Start server
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`SecureAuth server running on port ${PORT}`);
+  console.log("================================");
+  console.log("SECURE AUTH SERVER STARTED");
+  console.log("PORT:", PORT);
+  console.log("================================");
 });

@@ -1,5 +1,6 @@
 
 const authService = require("../services/authService");
+const ssoService = require("../services/ssoService");
 
 const googleLogin = (req, res) => {
   try {
@@ -23,6 +24,7 @@ const googleLogin = (req, res) => {
   }
 };
 
+
 const googleCallback = async (req, res) => {
   try {
     const { code, state, error } = req.query;
@@ -44,6 +46,9 @@ const googleCallback = async (req, res) => {
     const savedState = req.session.oauthState;
     const savedNonce = req.session.oauthNonce;
 
+    // Preserve pending SSO request before session regeneration
+    const pendingSso = req.session.pendingSso;
+
     // Verify OAuth state
     if (!savedState || state !== savedState) {
       return res.status(403).json({
@@ -59,7 +64,7 @@ const googleCallback = async (req, res) => {
       });
     }
 
-    // Exchange code and verify ID Token
+    // Exchange code and verify Google ID Token
     const user = await authService.handleGoogleCallback(
       code,
       savedNonce
@@ -84,6 +89,32 @@ const googleCallback = async (req, res) => {
           });
         }
 
+        // If login started from an SSO application
+        if (pendingSso) {
+          const authorizationCode =
+            ssoService.createAuthorizationCode(
+              pendingSso.clientId,
+              user
+            );
+
+          const redirectUrl = new URL(
+            pendingSso.redirectUri
+          );
+
+          redirectUrl.searchParams.set(
+            "code",
+            authorizationCode
+          );
+
+          redirectUrl.searchParams.set(
+            "state",
+            pendingSso.state
+          );
+
+          return res.redirect(redirectUrl.toString());
+        }
+
+        // Existing single-app Google login response
         return res.status(200).json({
           success: true,
           message: "Google login successful",
@@ -100,6 +131,7 @@ const googleCallback = async (req, res) => {
     });
   }
 };
+
 
 const getCurrentUser = (req, res) => {
   if (!req.session.user) {

@@ -4,6 +4,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "start:all": "node start-all.js",
     "dev": "nodemon server.js"
   },
   "keywords": [],
@@ -17,7 +18,8 @@
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
     "google-auth-library": "^11.4.1",
-    "helmet": "^9.0.0"
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
